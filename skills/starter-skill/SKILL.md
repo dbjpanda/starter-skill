@@ -127,18 +127,23 @@ one you're working in.
 
 For the load-bearing files that have no CLI and are easy to get subtly wrong,
 **copy from `examples/` and adjust names** rather than retyping from the
-reference prose — it's faster and avoids drift. The `examples/` folder is a
-coherent end-to-end "tasks" slice; the highest-value files to copy verbatim:
+reference prose — it's faster and avoids drift. `examples/` is a **literal mirror
+of the target repo** (top-level files → repo root; everything under `packages/`
+→ a workspace), so the move is "copy the file to the matching path, rename
+`my-app`/`@app`/`tasks`." The highest-value files to copy verbatim:
 
-- `examples/web/lib/convex.tsx` and `examples/mobile/lib/convex.tsx` — the
-  TanStack↔Convex bridge + `useApp*` wrappers (web: IndexedDB; mobile: MMKV +
-  SecureStore auth adapter).
-- `examples/web/components/ui/button.tsx` — the Base UI `render` pattern exemplar.
-- `examples/mobile/routes/(app)/(tabs)/_layout.tsx` — the `NativeTabs` layout.
-- `examples/mobile/features/theme/theme-toggle*.tsx` — the `@expo/ui` platform
-  split (`.ios.native.tsx` / `.android.native.tsx` + dispatcher).
-- `examples/backend/*` — `auth.ts`, `auth.config.ts`, `http.ts`, `schema.ts`,
-  `convex.config.ts`, and the `features/tasks/` query/mutation conventions.
+- `examples/packages/web/src/lib/convex.tsx` and
+  `examples/packages/mobile/src/lib/convex.tsx` — the TanStack↔Convex bridge +
+  `useApp*` wrappers (web: IndexedDB; mobile: MMKV + SecureStore auth adapter).
+- `examples/packages/web/src/components/ui/button.tsx` — the Base UI `render`
+  pattern exemplar.
+- `examples/packages/mobile/src/routes/(app)/(tabs)/_layout.tsx` — the
+  `NativeTabs` layout.
+- `examples/packages/mobile/src/features/theme/theme-toggle*.tsx` — the `@expo/ui`
+  platform split (`.ios.native.tsx` / `.android.native.tsx` + dispatcher).
+- `examples/packages/backend/src/*` — `auth.ts`, `auth.config.ts`, `http.ts`,
+  `schema.ts`, `convex.config.ts`, and the `features/tasks/` query/mutation
+  conventions (plus `examples/packages/backend/convex.json`).
 
 These are templates, not a verified build — scaffold each package with its CLI
 first, then drop the files in. See `examples/README.md` for the full map.
