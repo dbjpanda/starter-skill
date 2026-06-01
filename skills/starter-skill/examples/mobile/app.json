@@ -1,0 +1,19 @@
+{
+  "expo": {
+    "name": "My App",
+    "slug": "my-app",
+    "scheme": "myapp",
+    "userInterfaceStyle": "automatic",
+    "newArchEnabled": true,
+    "experiments": { "typedRoutes": true, "reactCompiler": true },
+    "plugins": [
+      ["expo-router", { "root": "./src/routes" }],
+      "expo-splash-screen",
+      "expo-secure-store",
+      ["expo-build-properties", { "ios": { "deploymentTarget": "17.0" } }],
+      "expo-font"
+    ],
+    "ios": { "supportsTablet": true },
+    "android": { "edgeToEdgeEnabled": true }
+  }
+}

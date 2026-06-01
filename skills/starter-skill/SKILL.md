@@ -123,6 +123,26 @@ has a reference file with exact commands and tested code:
 Read each reference at the start of its phase. Don't pre-load them all — pull the
 one you're working in.
 
+## Copy the canonical files from `examples/`
+
+For the load-bearing files that have no CLI and are easy to get subtly wrong,
+**copy from `examples/` and adjust names** rather than retyping from the
+reference prose — it's faster and avoids drift. The `examples/` folder is a
+coherent end-to-end "tasks" slice; the highest-value files to copy verbatim:
+
+- `examples/web/lib/convex.tsx` and `examples/mobile/lib/convex.tsx` — the
+  TanStack↔Convex bridge + `useApp*` wrappers (web: IndexedDB; mobile: MMKV +
+  SecureStore auth adapter).
+- `examples/web/components/ui/button.tsx` — the Base UI `render` pattern exemplar.
+- `examples/mobile/routes/(app)/(tabs)/_layout.tsx` — the `NativeTabs` layout.
+- `examples/mobile/features/theme/theme-toggle*.tsx` — the `@expo/ui` platform
+  split (`.ios.native.tsx` / `.android.native.tsx` + dispatcher).
+- `examples/backend/*` — `auth.ts`, `auth.config.ts`, `http.ts`, `schema.ts`,
+  `convex.config.ts`, and the `features/tasks/` query/mutation conventions.
+
+These are templates, not a verified build — scaffold each package with its CLI
+first, then drop the files in. See `examples/README.md` for the full map.
+
 ## Non-negotiable conventions (the "house style" of this stack)
 
 These come from the production reference apps this starter is modeled on. They

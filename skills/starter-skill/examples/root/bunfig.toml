@@ -1,0 +1,5 @@
+# If the monorepo includes the Expo app, prefer hoisted so Metro resolves
+# modules predictably from a flat node_modules. Drop `linker` for web-only repos.
+[install]
+linker = "hoisted"
+exact = true

@@ -1,7 +1,7 @@
 {
   "name": "starter-skill",
   "description": "Scaffolds a production-shaped Convex full-stack monorepo: Bun workspaces, a TanStack Router + TanStack Query web app, an Expo SDK 56 native app (NativeTabs + @expo/ui), and a shared Convex backend with Convex Auth. Drives everything through CLIs (bun, convex, create-expo-app, shadcn) and starts on a local Convex deployment.",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "author": {
     "name": "Liberty Infospace",
     "email": "devteam@libertyinfospace.com"
