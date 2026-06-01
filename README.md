@@ -60,3 +60,15 @@ starter-skill/
 
 Modeled on real production apps (a TanStack/Convex web platform and an Expo SDK
 56/Convex native app) so the patterns are battle-tested, not invented.
+
+## Validated
+
+The canonical files were scaffold-tested end-to-end (June 2026, bun 1.3.11):
+
+- **Backend** — a real local Convex deployment via `CONVEX_AGENT_MODE=anonymous bunx convex dev --once`: schema + `authTables`, the `by_user` indexes, all components (`rateLimiter`/`actionRetrier`/`workpool`), and the `tasks` functions pushed and validated.
+- **Web** — `tsc` clean against `@base-ui/react@1.5.0`, `@tanstack/react-query@5.100`, `@convex-dev/react-query@0.1` (the Convex↔TanStack bridge + Base UI button).
+- **Mobile** — `tsc` clean against Expo SDK **56.0.8** (`@expo/ui@56`, `expo-router@56` `NativeTabs`, `react-native-mmkv@4`, `expo-secure-store`).
+- **Monorepo** — the `@app/backend` `exports` map resolves the generated `api` in both clients.
+
+The dry-run also corrected three real bugs (bun `--filter` add, the `useAppQuery`
+typing, and `react-native-mmkv` v4's `createMMKV`/`remove` API) — fixed in v0.1.3.

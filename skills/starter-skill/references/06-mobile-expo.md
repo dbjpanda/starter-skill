@@ -22,9 +22,9 @@ bunx expo install expo-router expo-secure-store expo-constants expo-linking expo
                   react-native-reanimated react-native-worklets react-native-gesture-handler \
                   react-native-safe-area-context react-native-screens react-native-mmkv
 bunx expo install @expo/ui
-# data + auth (plain bun add is fine for non-native JS deps):
+# data + auth (plain bun add is fine for non-native JS deps; quote the workspace * in zsh):
 bun add convex @convex-dev/auth @convex-dev/react-query @tanstack/react-query \
-        @tanstack/react-query-persist-client @app/backend@workspace:*
+        @tanstack/react-query-persist-client '@app/backend@workspace:*'
 # UI: NativeWind + React Native Reusables
 bunx expo install nativewind tailwindcss react-native-reanimated
 bun add -d prettier-plugin-tailwindcss
@@ -107,10 +107,14 @@ adapter on `ConvexAuthProvider` (full auth detail in `03-auth.md`).
 import { ConvexReactClient } from "convex/react";
 import { ConvexQueryClient, convexQuery, useConvexMutation } from "@convex-dev/react-query";
 import { ConvexAuthProvider } from "@convex-dev/auth/react";
-import { QueryClient, useQuery, useMutation } from "@tanstack/react-query";
+import {
+  QueryClient, useQuery, useMutation,
+  type UseQueryOptions, type UseMutationOptions,
+} from "@tanstack/react-query";
 import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client";
-import { MMKV } from "react-native-mmkv";
+import { createMMKV } from "react-native-mmkv"; // v4: MMKV is a type; construct via createMMKV
 import * as SecureStore from "expo-secure-store";
+import type { FunctionReference } from "convex/server";
 
 const convexUrl = process.env.EXPO_PUBLIC_CONVEX_URL;
 if (!convexUrl) throw new Error("Missing EXPO_PUBLIC_CONVEX_URL — copy .env.example to .env.local.");
@@ -127,11 +131,11 @@ const queryClient = new QueryClient({
 });
 convexQueryClient.connect(queryClient);
 
-const mmkv = new MMKV({ id: "tanstack-query" });
+const mmkv = createMMKV({ id: "tanstack-query" });
 const persister = {
   persistClient: async (c: unknown) => mmkv.set("client", JSON.stringify(c)),
   restoreClient: async () => { const v = mmkv.getString("client"); return v ? JSON.parse(v) : undefined; },
-  removeClient: async () => mmkv.delete("client"),
+  removeClient: async () => { mmkv.remove("client"); }, // v4: .remove() (returns boolean — discard it)
 };
 const persistOptions = { persister, maxAge: 1000 * 60 * 60 * 24, buster: "v1" };
 
@@ -151,13 +155,26 @@ export function AppConvexProvider({ children }: { children: React.ReactNode }) {
   );
 }
 
-// Same typed wrappers as web:
-export function useAppQuery(query: any, args: any, options?: any) {
-  return useQuery({ ...convexQuery(query, args), ...options });
+// Same typed wrappers as web (see 04-web-tanstack.md for the why behind `enabled`):
+type AppQueryOptions<T> = Omit<UseQueryOptions<T, Error>, "queryKey" | "queryFn" | "enabled"> & {
+  enabled?: boolean;
+};
+export function useAppQuery<Query extends FunctionReference<"query">>(
+  query: Query, args: Query["_args"] | "skip", options?: AppQueryOptions<Query["_returnType"]>,
+) {
+  const skipped = args === "skip";
+  const enabled = skipped ? false : (options?.enabled ?? true);
+  return useQuery({
+    ...(options as Record<string, unknown>),
+    ...convexQuery(query, skipped ? ({} as Query["_args"]) : args),
+    enabled,
+  });
 }
-export function useAppMutation(mutation: any, options?: any) {
+export function useAppMutation<Mutation extends FunctionReference<"mutation">>(
+  mutation: Mutation, options?: UseMutationOptions<Mutation["_returnType"], Error, Mutation["_args"]>,
+) {
   const mutate = useConvexMutation(mutation);
-  return useMutation({ mutationFn: (args: any) => mutate(args), ...options });
+  return useMutation({ mutationFn: (args: Mutation["_args"]) => mutate(args), ...options });
 }
 ```
 

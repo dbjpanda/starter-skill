@@ -24,8 +24,6 @@ const convexQueryClient = new ConvexQueryClient(convex);
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
-      // The Convex bridge: hash + fetch Convex queries through TanStack Query so
-      // they get caching, persistence, and live updates.
       queryKeyHashFn: convexQueryClient.hashFn(),
       queryFn: convexQueryClient.queryFn(),
       gcTime: 1000 * 60 * 60 * 24,
@@ -36,7 +34,6 @@ const queryClient = new QueryClient({
 });
 convexQueryClient.connect(queryClient);
 
-// Persist the cache to IndexedDB so a reload is instant. Bump `buster` to invalidate.
 const persister = {
   persistClient: (c: unknown) => set("tanstack-query", c),
   restoreClient: () => get("tanstack-query"),
@@ -46,7 +43,6 @@ const persistOptions = { persister, maxAge: 1000 * 60 * 60 * 24, buster: "v1" };
 
 export function AppConvexProvider({ children }: { children: ReactNode }) {
   return (
-    // ConvexAuthProvider OUTSIDE the query provider so auth state reaches every query.
     <ConvexAuthProvider client={convex}>
       <PersistQueryClientProvider client={queryClient} persistOptions={persistOptions}>
         {children}
@@ -55,19 +51,25 @@ export function AppConvexProvider({ children }: { children: ReactNode }) {
   );
 }
 
-// ---- App-wide data-access API (use these, not raw hooks) ----
+// Extra TanStack Query options callers may pass. `enabled` is kept a plain boolean
+// on purpose — the function form carries the queryKey generic and conflicts with
+// convexQuery's typed key.
+type AppQueryOptions<T> = Omit<UseQueryOptions<T, Error>, "queryKey" | "queryFn" | "enabled"> & {
+  enabled?: boolean;
+};
 
 /** Convex query via TanStack Query. Pass "skip" as args to disable conditionally. */
 export function useAppQuery<Query extends FunctionReference<"query">>(
   query: Query,
   args: Query["_args"] | "skip",
-  options?: Omit<UseQueryOptions, "queryKey" | "queryFn">,
+  options?: AppQueryOptions<Query["_returnType"]>,
 ) {
   const skipped = args === "skip";
+  const enabled = skipped ? false : (options?.enabled ?? true);
   return useQuery({
+    ...(options as Record<string, unknown>),
     ...convexQuery(query, skipped ? ({} as Query["_args"]) : args),
-    ...options,
-    enabled: skipped ? false : options?.enabled,
+    enabled,
   });
 }
 

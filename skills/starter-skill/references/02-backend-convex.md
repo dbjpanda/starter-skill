@@ -168,7 +168,7 @@ app.use(workpool, { name: "syncPool" });   // named instance — reference it by
 export default app;
 ```
 
-Install the package first (`bun add @convex-dev/rate-limiter --filter @app/backend`),
+Install the package first (`cd packages/backend && bun add @convex-dev/rate-limiter`),
 add the `app.use(...)` line, then re-run `bunx convex dev --once` to regenerate.
 Usage example:
 

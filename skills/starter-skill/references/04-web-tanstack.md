@@ -14,12 +14,13 @@ cd web
 bun add @tanstack/react-router @tanstack/react-query @tanstack/react-query-persist-client \
         @convex-dev/react-query convex @convex-dev/auth idb-keyval
 bun add -d @tanstack/router-plugin @tanstack/react-router-devtools @vitejs/plugin-react
-# point web at the shared backend:
-bun add @app/backend@workspace:*
+# point web at the shared backend (quote the * so zsh doesn't glob it):
+bun add '@app/backend@workspace:*'
 ```
 
-(Run `bun add` from the repo root with `--filter @app/web` once the workspace is
-wired; the above is fine during initial creation.)
+(Add deps by `cd`-ing into the package, as above — `bun add … --filter @app/web`
+misroutes the dep to the root `package.json` in bun 1.3.x. `bun install` with no
+args is run from the repo root.)
 
 ## Vite + router plugin
 
@@ -110,26 +111,49 @@ export function AppConvexProvider({ children }: { children: React.ReactNode }) {
 }
 
 // ---- Typed wrappers used everywhere (the app-wide data-access API) ----
-export function useAppQuery(query: any, args: any | "skip", options?: any) {
+// `enabled` is kept a plain boolean on purpose: TanStack's function-form `enabled`
+// carries the queryKey generic and conflicts with convexQuery's typed key. Spreading
+// `options` as a Record sidesteps that while still typing what callers pass in.
+type AppQueryOptions<T> = Omit<UseQueryOptions<T, Error>, "queryKey" | "queryFn" | "enabled"> & {
+  enabled?: boolean;
+};
+
+export function useAppQuery<Query extends FunctionReference<"query">>(
+  query: Query,
+  args: Query["_args"] | "skip",
+  options?: AppQueryOptions<Query["_returnType"]>,
+) {
   const skipped = args === "skip";
+  const enabled = skipped ? false : (options?.enabled ?? true);
   return useQuery({
-    ...convexQuery(query, skipped ? {} : args),
-    ...options,
-    enabled: skipped ? false : options?.enabled,
+    ...(options as Record<string, unknown>),
+    ...convexQuery(query, skipped ? ({} as Query["_args"]) : args),
+    enabled,
   });
 }
-export function useAppMutation(mutation: any, options?: any) {
+
+export function useAppMutation<Mutation extends FunctionReference<"mutation">>(
+  mutation: Mutation,
+  options?: UseMutationOptions<Mutation["_returnType"], Error, Mutation["_args"]>,
+) {
   const mutate = useConvexMutation(mutation);
-  return useMutation({ mutationFn: (args: any) => mutate(args), ...options });
+  return useMutation({ mutationFn: (args: Mutation["_args"]) => mutate(args), ...options });
 }
-export function useAppAction(action: any, options?: any) {
+
+export function useAppAction<Action extends FunctionReference<"action">>(
+  action: Action,
+  options?: UseMutationOptions<Action["_returnType"], Error, Action["_args"]>,
+) {
   const run = useAction(action);
-  return useMutation({ mutationFn: (args: any) => run(args), ...options });
+  return useMutation({ mutationFn: (args: Action["_args"]) => run(args), ...options });
 }
 ```
 
-> Tighten the `any`s with the generic signatures from the reference repos once
-> the shape is in place; they're loose here only to keep the example readable.
+> This exact wrapper was type-checked against `@tanstack/react-query@5.100` +
+> `@convex-dev/react-query@0.1`. Requires importing the types it uses:
+> `import { useQuery, useMutation, type UseQueryOptions, type UseMutationOptions } from "@tanstack/react-query"`
+> and `import type { FunctionReference } from "convex/server"`. The full file is in
+> `examples/packages/web/src/lib/convex.tsx`.
 
 ## Router instantiation (`src/main.tsx`)
 

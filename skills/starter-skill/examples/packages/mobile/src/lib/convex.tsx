@@ -10,12 +10,10 @@ import {
   type UseMutationOptions,
 } from "@tanstack/react-query";
 import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client";
-import { MMKV } from "react-native-mmkv";
+import { createMMKV } from "react-native-mmkv";
 import * as SecureStore from "expo-secure-store";
 import type { FunctionReference } from "convex/server";
 
-// Only EXPO_PUBLIC_* vars are bundled into the client. Copy CONVEX_URL from
-// packages/backend/.env.local into packages/mobile/.env.local as EXPO_PUBLIC_CONVEX_URL.
 const convexUrl = process.env.EXPO_PUBLIC_CONVEX_URL;
 if (!convexUrl) {
   throw new Error("Missing EXPO_PUBLIC_CONVEX_URL — copy .env.example to .env.local.");
@@ -37,20 +35,19 @@ const queryClient = new QueryClient({
 });
 convexQueryClient.connect(queryClient);
 
-// Persist the query cache to MMKV (the RN equivalent of the web's IndexedDB).
-const mmkv = new MMKV({ id: "tanstack-query" });
+const mmkv = createMMKV({ id: "tanstack-query" });
 const persister = {
   persistClient: async (c: unknown) => mmkv.set("client", JSON.stringify(c)),
   restoreClient: async () => {
     const v = mmkv.getString("client");
     return v ? JSON.parse(v) : undefined;
   },
-  removeClient: async () => mmkv.delete("client"),
+  removeClient: async () => {
+    mmkv.remove("client");
+  },
 };
 const persistOptions = { persister, maxAge: 1000 * 60 * 60 * 24, buster: "v1" };
 
-// THE mobile difference: Convex Auth defaults to localStorage (web-only). Pass a
-// storage adapter backed by expo-secure-store so tokens land in the Keychain/KeyStore.
 const secureStorage = {
   getItem: (key: string) => SecureStore.getItemAsync(key),
   setItem: (key: string, value: string) => SecureStore.setItemAsync(key, value),
@@ -67,17 +64,21 @@ export function AppConvexProvider({ children }: { children: ReactNode }) {
   );
 }
 
-// Same wrappers as web (kept identical on purpose).
+type AppQueryOptions<T> = Omit<UseQueryOptions<T, Error>, "queryKey" | "queryFn" | "enabled"> & {
+  enabled?: boolean;
+};
+
 export function useAppQuery<Query extends FunctionReference<"query">>(
   query: Query,
   args: Query["_args"] | "skip",
-  options?: Omit<UseQueryOptions, "queryKey" | "queryFn">,
+  options?: AppQueryOptions<Query["_returnType"]>,
 ) {
   const skipped = args === "skip";
+  const enabled = skipped ? false : (options?.enabled ?? true);
   return useQuery({
+    ...(options as Record<string, unknown>),
     ...convexQuery(query, skipped ? ({} as Query["_args"]) : args),
-    ...options,
-    enabled: skipped ? false : options?.enabled,
+    enabled,
   });
 }
 

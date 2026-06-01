@@ -1,5 +1,5 @@
 import { defineApp } from "convex/server";
-// Install each with: bun add @convex-dev/<name> --filter @app/backend, then re-run convex dev.
+// Install each with: cd packages/backend && bun add @convex-dev/<name>, then re-run convex dev.
 import rateLimiter from "@convex-dev/rate-limiter/convex.config";
 import actionRetrier from "@convex-dev/action-retrier/convex.config";
 import workpool from "@convex-dev/workpool/convex.config";

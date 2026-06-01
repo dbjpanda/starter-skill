@@ -42,7 +42,8 @@ snippets do. This skill tells you *which* CLI for each step:
 
 | Job | Use the CLI | Never |
 | --- | --- | --- |
-| Init workspace / add deps | `bun init`, `bun add <pkg> --filter @app/web` | hand-edit `package.json` deps |
+| Init workspace | `bun init` | hand-edit `package.json` deps |
+| Add deps to a package | `cd packages/<x> && bun add <pkg>` (see note below) | `bun add … --filter <ws>` (misroutes to root in bun 1.3.x) |
 | Create Convex backend | `bunx convex dev --once` | hand-create `_generated/` |
 | Provision Convex Auth keys | `bunx @convex-dev/auth` | hand-write JWT keys |
 | Create the Expo app | `bunx create-expo-app@latest` | hand-assemble RN config |
@@ -145,8 +146,10 @@ of the target repo** (top-level files → repo root; everything under `packages/
   `schema.ts`, `convex.config.ts`, and the `features/tasks/` query/mutation
   conventions (plus `examples/packages/backend/convex.json`).
 
-These are templates, not a verified build — scaffold each package with its CLI
-first, then drop the files in. See `examples/README.md` for the full map.
+These files were **type-checked end-to-end** (Convex local `dev --once` for the
+backend; `tsc` against real Expo SDK 56 + Base UI + TanStack packages for web and
+mobile). They're still a *slice*, not a whole app — scaffold each package with its
+CLI first, then drop the files in. See `examples/README.md` for the full map.
 
 ## Non-negotiable conventions (the "house style" of this stack)
 
@@ -156,11 +159,14 @@ matter enough to state once, up front; the references explain each in context.
 1. **One shared backend.** Both apps import `import { api } from "@app/backend/_generated/api"`. The backend package exposes `_generated/*` through its
    `exports` map; `_generated/` itself is **gitignored** (it's codegen). Never
    edit `_generated/` by hand.
-2. **Run bun from the repo ROOT.** Use `bun add <pkg> --filter @app/web`, never
-   `cd packages/web && bun install` — that creates a stray local `node_modules`.
-   (Exception: `bun add` does not accept `--filter` for the Expo package in some
-   setups; if so, `cd packages/mobile && bun add <pkg>` is fine — but prefer
-   `bunx expo install` there anyway so versions stay SDK-compatible.)
+2. **Installing deps:** run `bun install` (no args) from the repo ROOT — never
+   `cd packages/web && bun install`, which creates a stray local `node_modules`.
+   But to **add** a dep to a specific workspace, `cd packages/<x> && bun add <pkg>`:
+   in bun 1.3.x, `bun add … --filter <ws>` either 404s or silently installs into
+   the root `package.json` instead of the target (verified). For the Expo package,
+   prefer `bunx expo install <pkg>` so native versions stay SDK-compatible. Also
+   quote workspace specs in zsh: `bun add '@app/backend@workspace:*'` (the `*`
+   globs otherwise).
 3. **Every public Convex function is object-form and calls `getAuthUserId(ctx)`**
    first. Queries return empty (`[]`/`null`) when unauthenticated; mutations
    throw. Every user-owned table has a `userId: v.id("users")` field and a
